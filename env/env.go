@@ -12,13 +12,20 @@ func init() {
 	_ = godotenv.Load()
 }
 
-func getString(key string) string {
-	return os.ExpandEnv(key)
+func getString(key string) (v string, exists bool) {
+	v, exists = os.LookupEnv(key)
+	if !exists {
+		return
+	}
+
+	v = os.Expand(v, os.Getenv)
+	return
 }
 
 func String(key, fb string) (v string) {
-	v = getString(key)
-	if v == "" {
+	var ok bool
+	v, ok = getString(key)
+	if !ok {
 		v = fb
 	}
 
@@ -26,7 +33,11 @@ func String(key, fb string) (v string) {
 }
 
 func Duration(key string, fb time.Duration) time.Duration {
-	durStr := getString(key)
+	durStr, ok := getString(key)
+	if !ok {
+		return fb
+	}
+
 	d, err := time.ParseDuration(durStr)
 	if err != nil {
 		return fb
@@ -36,26 +47,40 @@ func Duration(key string, fb time.Duration) time.Duration {
 }
 
 func Bool(key string, fb bool) bool {
-	if val, err := strconv.ParseBool(os.Getenv(key)); err != nil {
-		return val
+	boolStr, ok := getString(key)
+	if !ok {
+		return fb
 	}
 
-	return fb
-}
-
-func Float(key string, fb float64) float64 {
-	str := getString(key)
-	i, err := strconv.ParseFloat(str, 64)
+	val, err := strconv.ParseBool(boolStr)
 	if err != nil {
 		return fb
 	}
 
-	return i
+	return val
+}
+
+func Float(key string, fb float64) float64 {
+	floatStr, ok := getString(key)
+	if !ok {
+		return fb
+	}
+
+	flt, err := strconv.ParseFloat(floatStr, 64)
+	if err != nil {
+		return fb
+	}
+
+	return flt
 }
 
 func Int(key string, fb int) int {
-	str := getString(key)
-	i, err := strconv.Atoi(str)
+	intStr, ok := getString(key)
+	if !ok {
+		return fb
+	}
+
+	i, err := strconv.Atoi(intStr)
 	if err != nil {
 		return fb
 	}
@@ -64,9 +89,12 @@ func Int(key string, fb int) int {
 }
 
 func UInt64(key string, fb uint64) uint64 {
-	str := getString(key)
+	uintStr, ok := getString(key)
+	if !ok {
+		return fb
+	}
 
-	i, err := strconv.ParseUint(str, 10, 64)
+	i, err := strconv.ParseUint(uintStr, 10, 64)
 	if err != nil {
 		return fb
 	}
